@@ -64,7 +64,7 @@ Se construye en el proyecto actual de la web (doyes-leads), para mantener doyesd
 
 **10. Pie**
 
-Doyes Digital SL · B25988031 · Carrer Nou 28, 43330 Riudoms · hola@doyesdigital.com · 628 695 904. Enlaces: Aviso legal, Política de privacidad y Cookies (obligatorios en España al recoger datos). Año actualizado automáticamente.
+Doyes Digital · «Doyes Digital es una marca de Inner Digital LLC · 30 N Gould St Ste N, Sheridan, WY 82801, USA» (en inglés, «is a brand of») · hola@doyesdigital.com · +34 628695904 · WhatsApp. Enlaces: Aviso legal, Política de privacidad y Cookies (en inglés, Terms of Use, Privacy y Cookies) y el cambio de idioma. © año (automático) Inner Digital LLC.
 
 ## El Test IA360
 

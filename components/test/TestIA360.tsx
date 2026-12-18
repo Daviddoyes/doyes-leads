@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getClasesBoton } from '@/components/Boton';
+import type { Idioma } from '@/lib/idioma';
 import {
   NOMBRES_BLOQUE,
   PREGUNTA_ABIERTA,
   PREGUNTAS_TEST,
   TOTAL_PREGUNTAS,
+  getPreguntas,
+  traducirResultado,
   type ResultadoTest,
 } from '@/lib/test-ia360';
 
@@ -32,6 +35,29 @@ const SALIDA = 160;
 const CLAVE_GUARDADO = 'ia360-test';
 
 type Direccion = 'adelante' | 'atras' | null;
+
+const TEXTOS = {
+  es: {
+    tusDatos: 'Tus datos',
+    progreso: 'Progreso del test',
+    atras: 'Atrás',
+    intro: 'Unos 3 minutos. Al final verás tu resultado.',
+    pregunta: 'Pregunta',
+    paraTerminar: 'Para terminar',
+    lineas: 'Con dos o tres líneas basta.',
+    continuar: 'Continuar',
+  },
+  en: {
+    tusDatos: 'Your details',
+    progreso: 'Test progress',
+    atras: 'Back',
+    intro: 'About 3 minutes. You’ll see your results at the end.',
+    pregunta: 'Question',
+    paraTerminar: 'One last thing',
+    lineas: 'Two or three lines is plenty.',
+    continuar: 'Continue',
+  },
+} satisfies Record<Idioma, Record<string, string>>;
 
 interface Guardado {
   paso: number;
@@ -61,14 +87,15 @@ function escribirGuardado(guardado: Guardado | null) {
 }
 
 /** El primer paso al que se puede ir: no se salta ninguna pregunta sin responder. */
-function getPasoPermitido(paso: number, respuestas: (number | null)[], abierta: string): number {
+function getPasoPermitido(paso: number, respuestas: (number | null)[], abierta: string, idioma: Idioma): number {
   const sinResponder = respuestas.findIndex((r) => r === null);
   if (sinResponder !== -1 && paso > sinResponder) return sinResponder;
-  if (paso > PASO_ABIERTA && validarAbierta(abierta)) return PASO_ABIERTA;
+  if (paso > PASO_ABIERTA && validarAbierta(abierta, idioma)) return PASO_ABIERTA;
   return Math.min(Math.max(paso, 0), PASO_CONTACTO);
 }
 
-export function TestIA360() {
+export function TestIA360({ idioma }: { idioma: Idioma }) {
+  const t = TEXTOS[idioma];
   const [paso, setPaso] = useState(0);
   const [direccion, setDireccion] = useState<Direccion>(null);
   const [saliendo, setSaliendo] = useState(false);
@@ -100,7 +127,7 @@ export function TestIA360() {
       setRespuestas(guardado.respuestas);
       setAbierta(guardado.abierta ?? '');
       setContacto({ ...CONTACTO_VACIO, ...guardado.contacto });
-      inicial = getPasoPermitido(guardado.paso, guardado.respuestas, guardado.abierta ?? '');
+      inicial = getPasoPermitido(guardado.paso, guardado.respuestas, guardado.abierta ?? '', idioma);
       setPaso(inicial);
     }
     window.history.replaceState({ ...window.history.state, pasoTest: inicial }, '');
@@ -117,7 +144,7 @@ export function TestIA360() {
     }
     window.addEventListener('popstate', alVolver);
     return () => window.removeEventListener('popstate', alVolver);
-  }, []);
+  }, [idioma]);
 
   useEffect(() => {
     if (resultado) return;
@@ -167,7 +194,7 @@ export function TestIA360() {
   }
 
   function continuarAbierta() {
-    const error = validarAbierta(abierta);
+    const error = validarAbierta(abierta, idioma);
     setErrorAbierta(error ?? null);
     if (error) {
       document.getElementById('respuesta-abierta')?.focus();
@@ -181,6 +208,7 @@ export function TestIA360() {
     setErrorGeneral(null);
     setErroresServidor({});
     const respuesta = await enviarTest({
+      idioma,
       respuestas: respuestas.map((r) => r ?? 0),
       abierta,
       contacto,
@@ -191,7 +219,7 @@ export function TestIA360() {
     if (respuesta.ok) {
       escribirGuardado(null);
       window.history.pushState({ ...window.history.state, pasoTest: 'resultado' }, '');
-      setResultado(respuesta.resultado);
+      setResultado(traducirResultado(respuesta.resultado, idioma));
       return;
     }
 
@@ -214,7 +242,7 @@ export function TestIA360() {
 
   const numero = Math.min(paso + 1, TOTAL_PREGUNTAS);
   const progreso = resultado || paso === PASO_CONTACTO ? 100 : Math.round((paso / TOTAL_PREGUNTAS) * 100);
-  const pregunta = PREGUNTAS_TEST[paso];
+  const pregunta = getPreguntas(idioma)[paso];
   const claseEntrada = saliendo ? 'saliendo' : direccion === 'atras' ? 'entrar-atras' : direccion === 'adelante' ? 'entrar-adelante' : '';
 
   return (
@@ -223,13 +251,13 @@ export function TestIA360() {
         <h1 className="text-subtitulo text-tinta">Test IA360</h1>
         {!resultado && (
           <p className="text-detalle tabular-nums text-tinta-tenue" aria-live="polite">
-            {paso === PASO_CONTACTO ? 'Tus datos' : `${numero} / ${TOTAL_PREGUNTAS}`}
+            {paso === PASO_CONTACTO ? t.tusDatos : `${numero} / ${TOTAL_PREGUNTAS}`}
           </p>
         )}
       </div>
       <div
         role="progressbar"
-        aria-label="Progreso del test"
+        aria-label={t.progreso}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progreso}
@@ -239,7 +267,7 @@ export function TestIA360() {
       </div>
 
       {resultado ? (
-        <Resultado ref={tituloRef} resultado={resultado} />
+        <Resultado ref={tituloRef} resultado={resultado} idioma={idioma} />
       ) : (
         <>
           <div className="mt-4 flex min-h-11 items-center">
@@ -252,18 +280,20 @@ export function TestIA360() {
                 <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none">
                   <path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                Atrás
+                {t.atras}
               </button>
             ) : (
-              <p className="text-detalle text-tinta-tenue">Unos 3 minutos. Al final verás tu resultado.</p>
+              <p className="text-detalle text-tinta-tenue">{t.intro}</p>
             )}
           </div>
 
           <div key={paso} className={`mt-6 sm:mt-10 ${claseEntrada}`}>
             {pregunta && (
               <fieldset>
-                <legend className="sr-only">Pregunta {pregunta.numero}</legend>
-                <p className="text-detalle text-tinta-tenue">{NOMBRES_BLOQUE[pregunta.bloque]}</p>
+                <legend className="sr-only">
+                  {t.pregunta} {pregunta.numero}
+                </legend>
+                <p className="text-detalle text-tinta-tenue">{NOMBRES_BLOQUE[idioma][pregunta.bloque]}</p>
                 <h2 ref={tituloRef} tabIndex={-1} className="mt-2 text-pregunta text-tinta outline-none">
                   {pregunta.texto}
                 </h2>
@@ -293,11 +323,11 @@ export function TestIA360() {
 
             {paso === PASO_ABIERTA && (
               <div>
-                <p className="text-detalle text-tinta-tenue">Para terminar</p>
+                <p className="text-detalle text-tinta-tenue">{t.paraTerminar}</p>
                 <h2 ref={tituloRef} tabIndex={-1} className="mt-2 text-pregunta text-tinta outline-none">
-                  <label htmlFor="respuesta-abierta">{PREGUNTA_ABIERTA.texto}</label>
+                  <label htmlFor="respuesta-abierta">{PREGUNTA_ABIERTA.texto[idioma]}</label>
                 </h2>
-                <p className="mt-3 text-tinta-suave">Con dos o tres líneas basta.</p>
+                <p className="mt-3 text-tinta-suave">{t.lineas}</p>
                 <textarea
                   id="respuesta-abierta"
                   rows={5}
@@ -305,10 +335,10 @@ export function TestIA360() {
                   maxLength={PREGUNTA_ABIERTA.maximo}
                   onChange={(e) => {
                     setAbierta(e.target.value);
-                    if (errorAbierta) setErrorAbierta(validarAbierta(e.target.value) ?? null);
+                    if (errorAbierta) setErrorAbierta(validarAbierta(e.target.value, idioma) ?? null);
                   }}
-                  onBlur={() => abierta && setErrorAbierta(validarAbierta(abierta) ?? null)}
-                  placeholder={PREGUNTA_ABIERTA.ejemplo}
+                  onBlur={() => abierta && setErrorAbierta(validarAbierta(abierta, idioma) ?? null)}
+                  placeholder={PREGUNTA_ABIERTA.ejemplo[idioma]}
                   aria-invalid={Boolean(errorAbierta)}
                   aria-describedby={errorAbierta ? 'error-abierta' : undefined}
                   aria-required
@@ -322,7 +352,7 @@ export function TestIA360() {
                   </p>
                 )}
                 <button type="button" onClick={continuarAbierta} className={`${getClasesBoton()} mt-8 w-full`}>
-                  Continuar
+                  {t.continuar}
                 </button>
               </div>
             )}
@@ -330,6 +360,7 @@ export function TestIA360() {
             {paso === PASO_CONTACTO && (
               <PasoContacto
                 ref={tituloRef}
+                idioma={idioma}
                 datos={contacto}
                 onCambio={(datos) => {
                   setContacto(datos);

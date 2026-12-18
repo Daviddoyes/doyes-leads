@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { forwardRef, useState, type FormEvent, type RefObject } from 'react';
 
 import { getClasesBoton } from '@/components/Boton';
+import { getRuta, type Idioma } from '@/lib/idioma';
 import { OPCIONES_CUANDO, OPCIONES_PERSONAS } from '@/lib/test-ia360';
 
 import {
@@ -14,7 +15,45 @@ import {
   type ErroresContacto,
 } from './validacion';
 
+const TEXTOS = {
+  es: {
+    titulo: '¿Dónde te enviamos tu resultado?',
+    entradilla: 'Lo verás aquí mismo al momento y te llegará también por correo.',
+    nombre: 'Nombre',
+    email: 'Email',
+    empresa: 'Empresa',
+    personas: '¿Cuántas personas sois?',
+    sector: 'Sector',
+    cargo: 'Cargo',
+    telefono: 'Teléfono',
+    cuando: '¿Cuándo te gustaría ponerle solución?',
+    aceptoAntes: 'He leído y acepto la',
+    politica: 'política de privacidad',
+    aceptoDespues: '. Usaremos tus datos para enviarte el resultado y, si quieres, hablar contigo sobre tu empresa.',
+    calculando: 'Calculando tu resultado…',
+    ver: 'Ver mi resultado',
+  },
+  en: {
+    titulo: 'Where should we send your results?',
+    entradilla: 'You’ll see them right here, and we’ll also send them to your inbox.',
+    nombre: 'Name',
+    email: 'Email',
+    empresa: 'Company',
+    personas: 'How many people are on your team?',
+    sector: 'Industry',
+    cargo: 'Job title',
+    telefono: 'Phone',
+    cuando: 'When would you like to tackle this?',
+    aceptoAntes: 'I have read and accept the',
+    politica: 'privacy policy',
+    aceptoDespues: '. We’ll use your details to send you your results and, if you’d like, to talk with you about your business.',
+    calculando: 'Calculating your results…',
+    ver: 'See my results',
+  },
+} satisfies Record<Idioma, Record<string, string>>;
+
 interface PasoContactoProps {
+  idioma: Idioma;
   datos: DatosContacto;
   onCambio: (datos: DatosContacto) => void;
   privacidad: boolean;
@@ -127,13 +166,14 @@ function Spinner() {
 }
 
 export const PasoContacto = forwardRef<HTMLHeadingElement, PasoContactoProps>(function PasoContacto(
-  { datos, onCambio, privacidad, onPrivacidad, erroresServidor, errorGeneral, enviando, onEnviar, trampaRef },
+  { idioma, datos, onCambio, privacidad, onPrivacidad, erroresServidor, errorGeneral, enviando, onEnviar, trampaRef },
   tituloRef,
 ) {
   const [tocados, setTocados] = useState<Partial<Record<CampoContacto, boolean>>>({});
   const [intentado, setIntentado] = useState(false);
 
-  const erroresLocales = validarContacto(datos, privacidad);
+  const t = TEXTOS[idioma];
+  const erroresLocales = validarContacto(datos, privacidad, idioma);
   // Un campo enseña su error al salir de él (o al intentar enviar); el del portal, hasta que se cambia algo.
   const getError = (campo: CampoContacto) =>
     (tocados[campo] || intentado ? erroresLocales[campo] : undefined) ?? erroresServidor[campo];
@@ -168,30 +208,30 @@ export const PasoContacto = forwardRef<HTMLHeadingElement, PasoContactoProps>(fu
   return (
     <form noValidate onSubmit={enviar} className="relative">
       <h2 ref={tituloRef} tabIndex={-1} className="text-pregunta text-tinta outline-none">
-        ¿Dónde te enviamos tu resultado?
+        {t.titulo}
       </h2>
-      <p className="mt-3 max-w-lectura text-tinta-suave">Lo verás aquí mismo al momento y te llegará también por correo.</p>
+      <p className="mt-3 max-w-lectura text-tinta-suave">{t.entradilla}</p>
 
       <div className="mt-8 space-y-6">
-        {texto('nombre', 'Nombre', 'name')}
-        {texto('email', 'Email', 'email', { type: 'email', inputMode: 'email' })}
-        {texto('empresa', 'Empresa', 'organization')}
+        {texto('nombre', t.nombre, 'name')}
+        {texto('email', t.email, 'email', { type: 'email', inputMode: 'email' })}
+        {texto('empresa', t.empresa, 'organization')}
         <GrupoOpciones
           campo="personas"
-          etiqueta="¿Cuántas personas sois?"
-          opciones={OPCIONES_PERSONAS}
+          etiqueta={t.personas}
+          opciones={OPCIONES_PERSONAS[idioma]}
           valor={datos.personas}
           error={getError('personas')}
           onCambio={(v) => cambiar('personas', v)}
           columnas="grid-cols-3"
         />
-        {texto('sector', 'Sector', 'off')}
-        {texto('cargo', 'Cargo', 'organization-title')}
-        {texto('telefono', 'Teléfono', 'tel', { type: 'tel', inputMode: 'tel' })}
+        {texto('sector', t.sector, 'off')}
+        {texto('cargo', t.cargo, 'organization-title')}
+        {texto('telefono', t.telefono, 'tel', { type: 'tel', inputMode: 'tel' })}
         <GrupoOpciones
           campo="cuando"
-          etiqueta="¿Cuándo te gustaría ponerle solución?"
-          opciones={OPCIONES_CUANDO}
+          etiqueta={t.cuando}
+          opciones={OPCIONES_CUANDO[idioma]}
           valor={datos.cuando}
           error={getError('cuando')}
           onCambio={(v) => cambiar('cuando', v)}
@@ -221,11 +261,11 @@ export const PasoContacto = forwardRef<HTMLHeadingElement, PasoContactoProps>(fu
               className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-celeste"
             />
             <span>
-              He leído y acepto la{' '}
-              <Link href="/privacidad" target="_blank" className="font-medium text-acento underline underline-offset-2">
-                política de privacidad
+              {t.aceptoAntes}{' '}
+              <Link href={getRuta('privacidad', idioma)} target="_blank" className="font-medium text-acento underline underline-offset-2">
+                {t.politica}
               </Link>
-              . Usaremos tus datos para enviarte el resultado y, si quieres, hablar contigo sobre tu empresa.
+              {t.aceptoDespues}
             </span>
           </label>
           <MensajeError id="error-privacidad" texto={getError('privacidad')} />
@@ -242,10 +282,10 @@ export const PasoContacto = forwardRef<HTMLHeadingElement, PasoContactoProps>(fu
         {enviando ? (
           <>
             <Spinner />
-            Calculando tu resultado…
+            {t.calculando}
           </>
         ) : (
-          'Ver mi resultado'
+          t.ver
         )}
       </button>
     </form>

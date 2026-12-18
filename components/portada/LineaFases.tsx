@@ -21,7 +21,7 @@ interface Tramo {
  * scroll de toda la página. Con "reducir movimiento", todo encendido desde el
  * principio.
  */
-export function LineaFases({ fases }: { fases: Fase[] }) {
+export function LineaFases({ fases, etiquetaFase }: { fases: Fase[]; etiquetaFase: string }) {
   const cajaRef = useRef<HTMLDivElement>(null);
   const nodosRef = useRef<(HTMLSpanElement | null)[]>([]);
   // De 0 (nada encendido) a 1 (la línea entera).
@@ -120,7 +120,9 @@ export function LineaFases({ fases }: { fases: Fase[] }) {
                 }`}
               />
               <div className="lg:mt-7">
-                <p className={`text-detalle transition-colors duration-500 ${encendida ? 'text-[#9fdcff]' : 'text-tinta-tenue'}`}>Fase {i + 1}</p>
+                <p className={`text-detalle transition-colors duration-500 ${encendida ? 'text-[#9fdcff]' : 'text-tinta-tenue'}`}>
+                  {etiquetaFase} {i + 1}
+                </p>
                 <h3 className="mt-1 text-subtitulo text-tinta">{f.nombre}</h3>
                 <p className="mt-2 max-w-[30ch] text-detalle text-tinta-suave">{f.descripcion}</p>
               </div>
