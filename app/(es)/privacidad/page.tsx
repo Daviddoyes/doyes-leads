@@ -4,22 +4,28 @@
  * proveedores (alojamiento, base de datos, correo) o lo que guarda el portal
  * del Test IA360 (portal-doyes, tabla portal_leads) o de la prospección
  * (portal_prospectos, apartado 9), hay que actualizarlo.
+ *
+ * El responsable es Inner Digital LLC, sin establecimiento en la UE: el
+ * artículo 27 del RGPD le obliga a designar un representante en la UE para
+ * tratar datos de personas que están en ella. Pendiente de designarlo y de
+ * añadirlo al apartado 1. La versión en inglés está en app/en/privacy.
  */
 import type { Metadata } from 'next';
 
 import { PaginaLegal, TablaLegal } from '@/components/PaginaLegal';
+import { getAlternativas } from '@/lib/idioma';
 import { DATOS_EMPRESA as D } from '@/lib/marca';
 
 export const metadata: Metadata = {
   title: 'Política de privacidad',
   description: 'Qué datos recoge el Test IA360, para qué los usamos, dónde se guardan y cómo ejercer tus derechos.',
-  alternates: { canonical: '/privacidad' },
+  alternates: getAlternativas('privacidad', 'es'),
 };
 
 export default function Privacidad() {
   const email = <a href={`mailto:${D.email}`}>{D.email}</a>;
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="26 de octubre de 2026">
+    <PaginaLegal idioma="es" titulo="Política de privacidad" actualizado="18 de diciembre de 2026">
       <p>
         Aquí te explicamos, en lenguaje claro, qué datos personales recogemos en esta web, para qué los usamos y qué
         derechos tienes, conforme al Reglamento General de Protección de Datos (RGPD) y a la Ley Orgánica 3/2018 de
@@ -30,8 +36,9 @@ export default function Privacidad() {
       <TablaLegal
         filas={[
           ['Responsable', D.razonSocial],
-          ['CIF', D.cif],
-          ['Domicilio social', D.domicilioSocial],
+          ['Forma jurídica', D.formaJuridica.es],
+          ['Domicilio', D.domicilio],
+          ['Marca', D.marca],
           ['Email', email],
           ['Teléfono', <a key="tel" href={`tel:${D.telefonoEnlace}`}>{D.telefono}</a>],
         ]}
@@ -113,8 +120,8 @@ export default function Privacidad() {
         ]}
       />
       <p>
-        Vercel y Resend son empresas con sede en Estados Unidos. Cuando un dato pueda salir del Espacio Económico Europeo,
-        la transferencia se ampara en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo
+        {D.razonSocial}, igual que Vercel y Resend, tiene su sede en Estados Unidos. Aunque los datos se guardan en la UE,
+        se consultan desde allí. Cuando un dato pueda salir del Espacio Económico Europeo, la transferencia se ampara en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo
         aprobadas por la Comisión Europea.
       </p>
 
@@ -149,7 +156,7 @@ export default function Privacidad() {
         </li>
       </ul>
       <p>
-        Para ejercerlos, escríbenos a {email} desde el email con el que hiciste el test, o por correo postal a {D.domicilioSocial},
+        Para ejercerlos, escríbenos a {email} desde el email con el que hiciste el test, o por correo postal a {D.razonSocial}, {D.domicilio},
         indicando qué derecho quieres ejercer. Te responderemos en un mes como máximo. Si podemos tener dudas razonables
         sobre tu identidad, te pediremos que la acredites.
       </p>
@@ -160,13 +167,13 @@ export default function Privacidad() {
 
       <h2>8. Seguridad</h2>
       <p>
-        Las comunicaciones con la web van cifradas (HTTPS), el acceso a los datos está restringido a Doyes Digital y
+        Las comunicaciones con la web van cifradas (HTTPS), el acceso a los datos está restringido a {D.razonSocial} y
         aplicamos medidas técnicas y organizativas adecuadas al riesgo para evitar su pérdida o un acceso no autorizado.
       </p>
 
       <h2>9. Contacto comercial con empresas</h2>
       <p>
-        Doyes Digital puede contactar con empresas para presentarles sus servicios. Para ello usamos únicamente{' '}
+        {D.razonSocial} ({D.marca}) puede contactar con empresas para presentarles sus servicios. Para ello usamos únicamente{' '}
         <strong>datos públicos de la empresa</strong>: su nombre, web, sector, ubicación, teléfono y email generales
         publicados en su propia web, y el perfil profesional público de LinkedIn de la persona con la que hablamos.
         Anotamos de dónde sale cada dato.

@@ -7,17 +7,18 @@
 import type { Metadata } from 'next';
 
 import { PaginaLegal } from '@/components/PaginaLegal';
+import { getAlternativas } from '@/lib/idioma';
 import { DATOS_EMPRESA as D } from '@/lib/marca';
 
 export const metadata: Metadata = {
   title: 'Política de cookies',
   description: 'Esta web no usa cookies de seguimiento ni de publicidad.',
-  alternates: { canonical: '/cookies' },
+  alternates: getAlternativas('cookies', 'es'),
 };
 
 export default function Cookies() {
   return (
-    <PaginaLegal titulo="Política de cookies" actualizado="octubre de 2026">
+    <PaginaLegal idioma="es" titulo="Política de cookies" actualizado="octubre de 2026">
       <h2>Esta web no usa cookies</h2>
       <p>
         Las cookies son pequeños archivos que algunas webs guardan en tu navegador, a menudo para seguir lo que haces o

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 
 import { EnlaceBoton } from '@/components/Boton';
-import { DATOS_EMPRESA, URL_CONTACTO, URL_HABLEMOS, URL_WHATSAPP } from '@/lib/marca';
+import { getRuta, type Idioma } from '@/lib/idioma';
+import { DATOS_EMPRESA, URL_CONTACTO, getUrlHablemos, getUrlWhatsApp } from '@/lib/marca';
 
-import { BOTON_TEST, DOLORES, ENTREGABLES, GANAS, METODO, PARTNER, PASOS, PREGUNTAS } from './contenido';
+import { getContenido } from './contenido';
 import { LineaFases } from './LineaFases';
 
 // Las secciones de la portada, en el mundo nocturno de la primera pantalla:
@@ -30,15 +31,19 @@ type Tono = keyof typeof TONOS;
 
 const TITULO_SECCION = 'font-titulos text-seccion font-extrabold uppercase text-tinta';
 
-function BotonTest() {
+interface ConIdioma {
+  idioma: Idioma;
+}
+
+function BotonTest({ idioma }: ConIdioma) {
   return (
-    <EnlaceBoton href="/test" className="w-full sm:w-auto sm:px-10">
-      {BOTON_TEST}
+    <EnlaceBoton href={getRuta('test', idioma)} className="w-full sm:w-auto sm:px-10">
+      {getContenido(idioma).botonTest}
     </EnlaceBoton>
   );
 }
 
-interface SeccionProps {
+interface SeccionProps extends ConIdioma {
   id: string;
   titulo: ReactNode;
   children: ReactNode;
@@ -50,7 +55,7 @@ interface SeccionProps {
 }
 
 /** Sección editorial: título a la izquierda (4 columnas), contenido a la derecha (8) y el botón al test. */
-function Seccion({ id, titulo, children, tono, anchoCompleto, boton = <BotonTest /> }: SeccionProps) {
+function Seccion({ idioma, id, titulo, children, tono, anchoCompleto, boton = <BotonTest idioma={idioma} /> }: SeccionProps) {
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className={`${MARGENES} ${TONOS[tono]}`}>
       <div className={CONTENEDOR}>
@@ -68,11 +73,12 @@ function Seccion({ id, titulo, children, tono, anchoCompleto, boton = <BotonTest
   );
 }
 
-export function SeccionTeSuena() {
+export function SeccionTeSuena({ idioma }: ConIdioma) {
+  const c = getContenido(idioma);
   return (
-    <Seccion id="te-suena" tono="noche" titulo="¿Te suena?">
+    <Seccion idioma={idioma} id="te-suena" tono="noche" titulo={c.teSuena}>
       <ul className="grid gap-x-12 sm:grid-cols-2">
-        {DOLORES.map((d, i) => (
+        {c.dolores.map((d, i) => (
           <li key={d.titulo} className="py-6 first:pt-0 sm:[&:nth-child(2)]:pt-0">
             {/* Luz fina entre una y otra, nunca encima de la primera fila. */}
             {i > 0 && <div aria-hidden="true" className={`linea-luz mb-6 opacity-70 ${i === 1 ? 'sm:hidden' : ''}`} />}
@@ -85,7 +91,8 @@ export function SeccionTeSuena() {
   );
 }
 
-export function SeccionGanas() {
+export function SeccionGanas({ idioma }: ConIdioma) {
+  const { ganas } = getContenido(idioma);
   return (
     <section aria-labelledby="ganas-titulo" className={`${MARGENES} ${TONOS.azul}`}>
       <div className={CONTENEDOR}>
@@ -93,11 +100,11 @@ export function SeccionGanas() {
         <div className="py-20 lg:py-28">
           {/* Una frase larga: en Inter, grande y en minúsculas (la display, solo para titulares cortos). */}
           <h2 id="ganas-titulo" className="max-w-[22ch] text-titulo text-tinta">
-            {GANAS.titulo}
+            {ganas.titulo}
           </h2>
-          <p className="mt-6 max-w-[40ch] text-subtitulo text-tinta-suave lg:mt-8">{GANAS.entradilla}</p>
+          <p className="mt-6 max-w-[40ch] text-subtitulo text-tinta-suave lg:mt-8">{ganas.entradilla}</p>
           <div className="mt-10">
-            <BotonTest />
+            <BotonTest idioma={idioma} />
           </div>
         </div>
       </div>
@@ -105,33 +112,41 @@ export function SeccionGanas() {
   );
 }
 
-export function SeccionMetodo() {
+export function SeccionMetodo({ idioma }: ConIdioma) {
+  const { metodo } = getContenido(idioma);
   return (
-    <Seccion id="metodo" tono="profundo" titulo={METODO.titulo} anchoCompleto={<LineaFases fases={METODO.fases} />}>
-      <p className="max-w-lectura text-tinta-suave">{METODO.texto}</p>
+    <Seccion
+      idioma={idioma}
+      id="metodo"
+      tono="profundo"
+      titulo={metodo.titulo}
+      anchoCompleto={<LineaFases fases={metodo.fases} etiquetaFase={metodo.fase} />}
+    >
+      <p className="max-w-lectura text-tinta-suave">{metodo.texto}</p>
     </Seccion>
   );
 }
 
-export function SeccionComoTrabajamos() {
+export function SeccionComoTrabajamos({ idioma }: ConIdioma) {
+  const { comoTrabajamos, pasos } = getContenido(idioma);
   return (
-    <Seccion id="como-trabajamos" tono="azul" titulo="Cómo trabajamos contigo">
+    <Seccion idioma={idioma} id="como-trabajamos" tono="azul" titulo={comoTrabajamos.titulo}>
       <table className="w-full text-left">
         <thead className="sr-only lg:not-sr-only">
           <tr className="text-detalle text-tinta-tenue">
             <th scope="col" className="pb-4 font-medium lg:w-[34%]">
-              Paso
+              {comoTrabajamos.paso}
             </th>
             <th scope="col" className="pb-4 font-medium">
-              Qué es
+              {comoTrabajamos.queEs}
             </th>
             <th scope="col" className="pb-4 text-right font-medium lg:w-[24%]">
-              Precio
+              {comoTrabajamos.precio}
             </th>
           </tr>
         </thead>
         <tbody>
-          {PASOS.map((p) => (
+          {pasos.map((p) => (
             <tr
               key={p.nombre}
               className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 bg-[linear-gradient(90deg,rgba(21,168,245,0.4),rgba(120,200,255,0.25)_60%,transparent)] bg-[length:100%_1px] bg-no-repeat py-6 lg:table-row"
@@ -162,11 +177,12 @@ export function SeccionComoTrabajamos() {
   );
 }
 
-export function SeccionQueRecibes() {
+export function SeccionQueRecibes({ idioma }: ConIdioma) {
+  const c = getContenido(idioma);
   return (
-    <Seccion id="que-recibes" tono="bajo" titulo="Qué recibes con el Diagnóstico">
+    <Seccion idioma={idioma} id="que-recibes" tono="bajo" titulo={c.queRecibes}>
       <ul className="grid gap-4 sm:grid-cols-2">
-        {ENTREGABLES.map((e) => (
+        {c.entregables.map((e) => (
           <li key={e.titulo} className="cristal p-6 lg:p-8">
             <h3 className="text-subtitulo text-tinta">{e.titulo}</h3>
             <p className="mt-2 max-w-lectura text-tinta-suave">{e.texto}</p>
@@ -177,11 +193,12 @@ export function SeccionQueRecibes() {
   );
 }
 
-export function SeccionPreguntas() {
+export function SeccionPreguntas({ idioma }: ConIdioma) {
+  const c = getContenido(idioma);
   return (
-    <Seccion id="preguntas" tono="subir" titulo="Preguntas frecuentes">
+    <Seccion idioma={idioma} id="preguntas" tono="subir" titulo={c.preguntasTitulo}>
       <div>
-        {PREGUNTAS.map((p, i) => (
+        {c.preguntas.map((p, i) => (
           <details key={p.pregunta} className={`group ${i > 0 ? 'bg-[linear-gradient(90deg,transparent,rgba(21,168,245,0.35)_25%,rgba(120,200,255,0.4)_50%,rgba(21,168,245,0.35)_75%,transparent)] bg-[length:100%_1px] bg-no-repeat' : ''}`}>
             <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 font-sans text-subtitulo font-semibold text-tinta [&::-webkit-details-marker]:hidden">
               {p.pregunta}
@@ -199,21 +216,23 @@ export function SeccionPreguntas() {
 }
 
 /** Después del roadmap: lo que hacemos a continuación, con un botón para hablar en lugar del test. */
-export function SeccionPartner() {
+export function SeccionPartner({ idioma }: ConIdioma) {
+  const { partner } = getContenido(idioma);
   return (
     <Seccion
+      idioma={idioma}
       id="partner"
       tono="azul"
-      titulo={PARTNER.titulo}
+      titulo={partner.titulo}
       boton={
-        <EnlaceBoton href={URL_HABLEMOS} className="w-full sm:w-auto sm:px-10">
-          {PARTNER.boton}
+        <EnlaceBoton href={getUrlHablemos(idioma)} className="w-full sm:w-auto sm:px-10">
+          {partner.boton}
         </EnlaceBoton>
       }
     >
-      <p className="max-w-[40ch] text-subtitulo text-tinta-suave">{PARTNER.entradilla}</p>
+      <p className="max-w-[40ch] text-subtitulo text-tinta-suave">{partner.entradilla}</p>
       <ul className="mt-10">
-        {PARTNER.servicios.map((s) => (
+        {partner.servicios.map((s) => (
           <li key={s.nombre} className="py-6 last:pb-0">
             <div aria-hidden="true" className="linea-luz mb-6 opacity-70" />
             <div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
@@ -228,24 +247,25 @@ export function SeccionPartner() {
 }
 
 /** En la portada (sin cabecera), "Contacto" y WhatsApp van también aquí, junto al botón. */
-export function SeccionFinal({ conContacto = false }: { conContacto?: boolean }) {
+export function SeccionFinal({ idioma, conContacto = false }: ConIdioma & { conContacto?: boolean }) {
+  const { final } = getContenido(idioma);
   return (
     <section aria-labelledby="final-titulo" className={`${MARGENES} ${TONOS.profundo}`}>
       <div className={CONTENEDOR}>
         <div aria-hidden="true" className="linea-luz" />
         <div className="py-20 lg:py-32">
           <h2 id="final-titulo" className={`max-w-[14ch] ${TITULO_SECCION}`}>
-            ¿Cuánto tiempo está perdiendo tu empresa?
+            {final.titulo}
           </h2>
-          <p className="mt-4 text-tinta-suave">Descúbrelo en 3 minutos.</p>
+          <p className="mt-4 text-tinta-suave">{final.texto}</p>
           <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:gap-8">
-            <BotonTest />
+            <BotonTest idioma={idioma} />
             {conContacto && (
               <div className="flex gap-8">
                 <EnlaceBoton href={URL_CONTACTO} variante="texto">
-                  Contacto
+                  {final.contacto}
                 </EnlaceBoton>
-                <EnlaceBoton href={URL_WHATSAPP} variante="texto">
+                <EnlaceBoton href={getUrlWhatsApp(idioma)} variante="texto">
                   WhatsApp
                 </EnlaceBoton>
               </div>
@@ -253,7 +273,7 @@ export function SeccionFinal({ conContacto = false }: { conContacto?: boolean })
           </div>
           {conContacto && (
             <address className="mt-8 text-detalle not-italic text-tinta-tenue">
-              {DATOS_EMPRESA.nombreCorto} ·{' '}
+              {DATOS_EMPRESA.marca} ·{' '}
               <a href={`tel:${DATOS_EMPRESA.telefonoEnlace}`} className="underline-offset-4 hover:text-tinta hover:underline">
                 {DATOS_EMPRESA.telefono}
               </a>

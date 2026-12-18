@@ -3,7 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { URL_WHATSAPP } from '@/lib/marca';
+import { getIdiomaDeRuta, getRuta } from '@/lib/idioma';
+import { getUrlWhatsApp } from '@/lib/marca';
 
 /** Esquina que ocupa el botón (16 px de margen + 56 de botón) y un poco de aire. */
 const ZONA = 88;
@@ -15,7 +16,8 @@ const INTERACTIVOS = 'a, button, summary, input, select, textarea, label';
  */
 export function BotonWhatsApp() {
   const ruta = usePathname();
-  const enTest = ruta.startsWith('/test');
+  const idioma = getIdiomaDeRuta(ruta);
+  const enTest = ruta.startsWith(getRuta('test', idioma));
   const propio = useRef<HTMLAnchorElement>(null);
   // Oculto hasta la primera medición, para que no asome un instante encima de un botón.
   const [tapando, setTapando] = useState(true);
@@ -56,10 +58,10 @@ export function BotonWhatsApp() {
   return (
     <a
       ref={propio}
-      href={URL_WHATSAPP}
+      href={getUrlWhatsApp(idioma)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Escríbenos por WhatsApp"
+      aria-label={idioma === 'en' ? 'Message us on WhatsApp' : 'Escríbenos por WhatsApp'}
       tabIndex={tapando ? -1 : undefined}
       className={`fixed bottom-4 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#030a26]/70 text-tinta shadow-[inset_0_0_0_1px_rgba(150,210,255,0.28),inset_0_1px_0_rgba(255,255,255,0.08),0_0_22px_-6px_rgba(21,168,245,0.55),0_8px_24px_-8px_rgba(0,0,0,0.8)] backdrop-blur-md transition-all duration-200 hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(170,228,255,0.5),inset_0_1px_0_rgba(255,255,255,0.1),0_0_30px_-4px_rgba(21,168,245,0.7),0_8px_24px_-8px_rgba(0,0,0,0.8)] sm:bottom-6 sm:right-6 ${
         tapando ? 'pointer-events-none translate-y-2 opacity-0' : 'opacity-100'

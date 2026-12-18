@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useState } from 'react';
 
 import { EnlaceBoton } from '@/components/Boton';
+import { getRuta, type Idioma } from '@/lib/idioma';
 import { URL_RESERVA } from '@/lib/marca';
 import { TEXTO_RESERVA, type ColorTest, type ResultadoTest } from '@/lib/test-ia360';
 
@@ -12,7 +13,41 @@ const COLORES: Record<ColorTest, { fondo: string; texto: string; brillo: string 
   ambar: { fondo: 'bg-aviso', texto: 'text-aviso', brillo: 'shadow-[0_0_14px_1px_rgba(246,189,84,0.55)]' },
   rojo: { fondo: 'bg-peligro', texto: 'text-peligro', brillo: 'shadow-[0_0_14px_1px_rgba(255,138,120,0.55)]' },
 };
-const NOMBRES: Record<ColorTest, string> = { verde: 'Verde', ambar: 'Ámbar', rojo: 'Rojo' };
+const NOMBRES: Record<Idioma, Record<ColorTest, string>> = {
+  es: { verde: 'Verde', ambar: 'Ámbar', rojo: 'Rojo' },
+  en: { verde: 'Green', ambar: 'Amber', rojo: 'Red' },
+};
+
+const TEXTOS = {
+  es: {
+    tuResultado: 'Tu resultado',
+    de: 'de',
+    puntos: 'puntos',
+    bloques: 'Tu empresa, por bloques',
+    masPuntos: 'Cuantos más puntos, más tiempo hay por recuperar.',
+    mirar: 'Dónde mirar primero',
+    siguiente: 'El siguiente paso',
+    llamada:
+      'En 30 minutos vemos tu resultado juntos y te decimos por dónde empezaríamos. Además, te hemos enviado el resultado por correo.',
+    responde: 'Responde al correo con tu resultado y te llamamos.',
+    spam: 'Si no lo ves en unos minutos, revisa la carpeta de spam o de promociones.',
+    volver: 'Volver a la portada',
+  },
+  en: {
+    tuResultado: 'Your results',
+    de: 'out of',
+    puntos: 'points',
+    bloques: 'Your business, area by area',
+    masPuntos: 'The more points, the more time there is to win back.',
+    mirar: 'Where to look first',
+    siguiente: 'The next step',
+    llamada:
+      'In 30 minutes we’ll go over your results together and tell you where we’d start. We’ve also emailed you your results.',
+    responde: 'Reply to the email with your results and we’ll give you a call.',
+    spam: 'If you don’t see it within a few minutes, check your spam or promotions folder.',
+    volver: 'Back to the home page',
+  },
+} satisfies Record<Idioma, Record<string, string>>;
 const ORDEN_SEMAFORO: ColorTest[] = ['verde', 'ambar', 'rojo'];
 const DURACION_CUENTA = 600;
 
@@ -43,9 +78,11 @@ function useAparicion(objetivo: number) {
 
 interface ResultadoProps {
   resultado: ResultadoTest;
+  idioma: Idioma;
 }
 
-export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function Resultado({ resultado }, ref) {
+export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function Resultado({ resultado, idioma }, ref) {
+  const t = TEXTOS[idioma];
   const { valor, lleno } = useAparicion(resultado.puntos);
   const colores = COLORES[resultado.color];
   // La agenda de la web manda; si no está configurada, la que indique el portal.
@@ -54,14 +91,16 @@ export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function
   return (
     <div className="entrar mt-10 sm:mt-14">
       <section aria-labelledby="resultado-titulo">
-        <p className="text-detalle text-tinta-tenue">Tu resultado</p>
+        <p className="text-detalle text-tinta-tenue">{t.tuResultado}</p>
         <div className="mt-3 flex items-end justify-between gap-6">
           <p className="flex items-baseline gap-3">
             <span className="text-display font-bold tabular-nums text-tinta" aria-hidden="true">
               {valor}
             </span>
             <span className="sr-only">{resultado.puntos}</span>
-            <span className="text-tinta-tenue">de {resultado.maximo} puntos</span>
+            <span className="text-tinta-tenue">
+              {t.de} {resultado.maximo} {t.puntos}
+            </span>
           </p>
           {/* Semáforo: tres tramos, el que toca encendido. */}
           <div aria-hidden="true" className="mb-3 flex gap-1">
@@ -79,9 +118,9 @@ export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function
 
       <section aria-labelledby="bloques-titulo" className="mt-12 border-t border-white/10 pt-10">
         <h2 id="bloques-titulo" className="text-subtitulo text-tinta">
-          Tu empresa, por bloques
+          {t.bloques}
         </h2>
-        <p className="mt-1 text-detalle text-tinta-tenue">Cuantos más puntos, más tiempo hay por recuperar.</p>
+        <p className="mt-1 text-detalle text-tinta-tenue">{t.masPuntos}</p>
         <ul className="mt-6 space-y-6">
           {resultado.bloques.map((b, i) => {
             const c = COLORES[b.color];
@@ -91,7 +130,7 @@ export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function
                 <div className="flex items-baseline justify-between gap-4 text-detalle">
                   <span className="font-medium text-tinta">{b.nombre}</span>
                   <span className={`shrink-0 tabular-nums ${c.texto}`}>
-                    {NOMBRES[b.color]}, {b.puntos} de {b.maximo}
+                    {NOMBRES[idioma][b.color]}, {b.puntos} {t.de} {b.maximo}
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 rounded-full bg-white/10" aria-hidden="true">
@@ -109,7 +148,7 @@ export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function
       {resultado.destacados.length > 0 && (
         <section aria-labelledby="destacados-titulo" className="mt-12 border-t border-white/10 pt-10">
           <h2 id="destacados-titulo" className="text-subtitulo text-tinta">
-            Dónde mirar primero
+            {t.mirar}
           </h2>
           <div className="mt-6 space-y-6">
             {resultado.destacados.map((d) => (
@@ -126,19 +165,16 @@ export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function
         {resultado.llamada.mostrar ? (
           <>
             <h2 id="siguiente-titulo" className="text-subtitulo text-tinta">
-              El siguiente paso
+              {t.siguiente}
             </h2>
-            <p className="mt-2 max-w-lectura text-tinta-suave">
-              En 30 minutos vemos tu resultado juntos y te decimos por dónde empezaríamos. Además, te hemos enviado el
-              resultado por correo.
-            </p>
+            <p className="mt-2 max-w-lectura text-tinta-suave">{t.llamada}</p>
             {urlReserva ? (
               <EnlaceBoton href={urlReserva} className="mt-8 w-full">
-                {TEXTO_RESERVA}
+                {TEXTO_RESERVA[idioma]}
               </EnlaceBoton>
             ) : (
               // Texto propio y no el del portal: la web habla siempre en plural.
-              <p className="mt-6 font-medium text-tinta">Responde al correo con tu resultado y te llamamos.</p>
+              <p className="mt-6 font-medium text-tinta">{t.responde}</p>
             )}
           </>
         ) : (
@@ -146,16 +182,14 @@ export const Resultado = forwardRef<HTMLHeadingElement, ResultadoProps>(function
             <h2 id="siguiente-titulo" className="text-subtitulo text-tinta">
               {resultado.llamada.texto}
             </h2>
-            <p className="mt-2 max-w-lectura text-tinta-suave">
-              Si no lo ves en unos minutos, revisa la carpeta de spam o de promociones.
-            </p>
+            <p className="mt-2 max-w-lectura text-tinta-suave">{t.spam}</p>
           </>
         )}
       </section>
 
       <p className="mt-12 border-t border-white/10 pt-6">
-        <EnlaceBoton href="/" variante="texto">
-          Volver a la portada
+        <EnlaceBoton href={getRuta('portada', idioma)} variante="texto">
+          {t.volver}
         </EnlaceBoton>
       </p>
     </div>
